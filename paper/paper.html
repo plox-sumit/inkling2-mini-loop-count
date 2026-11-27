@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Loop Count Is Not a Free Knob</title>
+<style>
+@page { size: A4; margin: 20mm 19mm 20mm 19mm;
+        @bottom-center { content: counter(page); font: 8.5pt Cambria, Georgia, serif; color: #555; } }
+@page :first { @bottom-center { content: ""; } }
+html { font: 10.4pt/1.42 Cambria, Georgia, 'Times New Roman', serif; color: #111; }
+body { margin: 0; }
+h1.title { font-size: 19pt; line-height: 1.2; text-align: center; margin: 4pt 0 10pt; font-weight: 700; }
+.authors { text-align: center; font-size: 10.5pt; margin-bottom: 2pt; }
+.affil { text-align: center; font-size: 9pt; color: #444; margin-bottom: 14pt; }
+.abstract { margin: 0 8mm 14pt; font-size: 9.6pt; text-align: justify; }
+.abstract h2 { text-align: center; font-size: 10pt; border: 0; margin: 0 0 4pt; padding: 0; }
+h2 { font-size: 12pt; margin: 16pt 0 5pt; break-after: avoid; }
+h3 { font-size: 10.6pt; margin: 11pt 0 3pt; break-after: avoid; font-style: italic; font-weight: 700; }
+p { margin: 0 0 6pt; text-align: justify; orphans: 3; widows: 3; hyphens: auto; }
+ul, ol { margin: 0 0 6pt; padding-left: 16pt; }
+li { margin-bottom: 2pt; text-align: justify; }
+code { font: 8.6pt Consolas, 'Courier New', monospace; }
+figure { margin: 8pt 0 10pt; break-inside: avoid; text-align: center; }
+figure img { max-width: 100%; }
+figcaption, .tcap { font-size: 8.9pt; text-align: justify; margin-top: 3pt; line-height: 1.35; }
+figcaption b, .tcap b { font-weight: 700; }
+.tablewrap { break-inside: avoid; margin: 8pt 0 10pt; }
+table { border-collapse: collapse; width: 100%; font-size: 8.8pt; line-height: 1.3; }
+th, td { padding: 2.4pt 4pt; text-align: right; }
+th:first-child, td:first-child { text-align: left; }
+thead th { border-top: 1.1pt solid #111; border-bottom: 0.6pt solid #111; font-weight: 700; }
+tbody tr:last-child td { border-bottom: 1.1pt solid #111; }
+tr.hl td { background: #eef5fd; }
+td.l, th.l { text-align: left; }
+.tcap { margin: 0 0 3pt; }
+.refs { font-size: 8.8pt; line-height: 1.33; }
+.refs li { margin-bottom: 3pt; text-align: left; }
+.refs a { color: #1a4f8b; text-decoration: none; overflow-wrap: anywhere; }
+a { color: #1a4f8b; text-decoration: none; }
+.box { border: 0.6pt solid #9bb8d8; background: #f4f8fc; padding: 5pt 8pt; margin: 6pt 0 9pt; break-inside: avoid; font-size: 9.6pt; }
+.box p:last-child { margin-bottom: 0; }
+.mono { font: 8.3pt/1.35 Consolas, 'Courier New', monospace; background: #f5f5f5; padding: 5pt 7pt; white-space: pre-wrap;
+        text-align: left; break-inside: avoid; margin: 4pt 0 8pt; }
+.small { font-size: 8.8pt; }
+.pb { break-before: page; }
+sup.c { font-size: 7pt; }
+</style>
+</head>
+<body>
+
+<h1 class="title">Loop Count Is Not a Free Knob:<br>Changing the Recurrence Depth of Inkling 2 Mini at Inference Time</h1>
+<div class="authors">Sumit Kumar Jha</div>
+<div class="affil">Independent researcher · B.Tech Computer Science and Engineering, M. S. Ramaiah University of Applied Sciences, Bengaluru<br>workingwithsumit@gmail.com · 26 November 2026</div>
+
+<div class="abstract">
+<h2>Abstract</h2>
+<p>Inkling 2 Mini is an open-weights mixture-of-experts language model that runs the middle 12 of its 24 layers three times for every token [1]. Its loop count is stored as a plain number in the model file, and llama.cpp reads it at load time [10], so the count can be changed without retraining. If quality degraded gradually, this would give a free speed–quality dial. We test that idea. We ran 1, 2, 4 and 5 passes against the trained 3 on 200 integer-answer math problems from GSM8K and MATH-500, at two thinking-effort levels, using a 3-bit build on one GPU per setting. We wrote down our hypotheses before the main run. Speed behaves exactly as the layer count predicts: 2 passes is 1.36× faster than 3 (predicted 1.33×), and 5 passes is 0.63× (predicted 0.67×). Accuracy does not degrade gradually; it collapses. It falls from 96.0% at 3 passes to 6.0% at 2 passes (paired difference −90 points, 95% CI −94 to −85.5, <i>p</i> &lt; 10<sup>−4</sup>), and to 2–4% at 1 and 4 passes. 5 passes is the only partial survivor (30% on a 50-problem subset). A replication with a 4-bit build reproduces the main result (97.0% against 7.0%). We also report four further observations. At 2 passes the model never solves a problem that 3 passes misses. In 27–38% of its replies it skips the thinking channel and writes raw chat-format tokens into the answer. Its text is already less varied in its first 64 words. Measured per correct answer, the “faster” setting is about 50 times slower. For these weights the loop count is part of the model, not a setting.</p>
+</div>
+
+<h2>1&nbsp;&nbsp;Introduction</h2>
+<p>Looped, or recurrent-depth, transformers reuse one block of layers several times per token instead of stacking distinct layers [2, 5, 6]. An attractive consequence is that depth becomes a run-time quantity. Several earlier designs let the amount of computation vary per input [3]. Recent recurrent-depth language models are trained with a randomly sampled number of iterations specifically so that test-time compute can be scaled up or down [5]. Inkling 2 Mini, released by Thinking Machines Lab on 20 November 2026, is an open-weights model built this way: 26.4B total parameters, 3.4B active, 8 of 128 experts per token, with the middle 12 of 24 layers run three times [1]. Its GGUF conversion stores the loop as metadata (<code>loop.start = 6</code>, <code>loop.end = 18</code>, <code>loop.count = 3</code>), and llama.cpp accepts an override of the count at load time [10, 11].</p>
+<p>That raises a practical question for anyone running the model on modest hardware: <b>can the loop count be lowered for speed, or raised for quality, on the released weights?</b> The model card, as we read it, does not say how the loop count was chosen or whether other counts were used in training. We therefore treat it as an empirical question and answer it with a pre-registered, paired evaluation.</p>
+<p><b>Contributions.</b></p>
+<ul>
+<li>A controlled measurement of accuracy and speed at 1–5 loop passes on 200 verified math problems. It uses paired seeds and pre-registered hypotheses, and replicates the main comparison on a second quantised build.</li>
+<li>Evidence that speed scales with layer passes as predicted (within 8%), while accuracy collapses on both sides of the trained count, with no gradual trade-off.</li>
+<li>Four observations about how the model fails: success at 2 passes is a strict subset of success at 3; a “thinking-channel skip” that leaks chat-format tokens and occurs only away from 3 passes; reduced lexical variety from the first words; and a non-monotone pattern in which 5 passes beats 4.</li>
+<li>Eight concrete, testable hypotheses for follow-up work (Section 8).</li>
+</ul>
+
+<h2>2&nbsp;&nbsp;Background and related work</h2>
+<p><b>Weight sharing across depth.</b> Universal Transformers apply one transition block repeatedly, optionally with per-position halting [2], building on Adaptive Computation Time [3]. ALBERT shares parameters across all layers to cut model size [4]. Mixture-of-experts layers [9] are orthogonal to looping, and Inkling 2 Mini combines both.</p>
+<p><b>Recurrent depth as a test-time dial.</b> Geiping et al. train a recurrent-depth language model with a randomly sampled number of recurrent iterations per training step, and show that test-time compute can then be scaled by iterating more [5]. Saunshi et al. show that a <i>k</i>-layer block looped <i>L</i> times can approach a <i>kL</i>-layer model on reasoning tasks [6]. In both lines of work, robustness to the iteration count is <i>trained in</i>. Whether a model trained at one fixed count tolerates another count has not, to our knowledge, been measured on a released open-weights model.</p>
+<p><b>Robustness to depth changes in ordinary transformers.</b> Many layers of pretrained language models can be removed with modest loss after light fine-tuning [7]. Early exit works well when the model is trained for it with layer dropout and an early-exit loss [8]. These results suggest standard transformers are fairly tolerant of depth changes. Our results show the opposite for Inkling 2 Mini's loop.</p>
+<p><b>Thinking effort.</b> The Inkling family exposes a scalar “thinking effort” in the prompt. For the first-generation model, Thinking Machines report varying a per-token cost during reinforcement learning so that the model learned to change its thinking length [25]. The chat template writes <code>Thinking effort level: &lt;value&gt;</code> into the system turn; named levels map to low = 0.2 and high = 0.9 [23].</p>
+
+<h2>3&nbsp;&nbsp;Method</h2>
+
+<h3>3.1&nbsp;&nbsp;Model and loop override</h3>
+<figure>
+<img src="fig_1_loop.svg" alt="Schematic of Inkling 2 Mini's loop">
+<figcaption><b>Figure 1.</b> Inkling 2 Mini's layer stack as described by its model card [1] and the GGUF metadata [11]. Layers 6–17 form a loop core whose weights are reused <i>N</i> times per token; the trained value is <i>N</i> = 3. Changing <i>N</i> changes the number of layer passes per token from 48 to 24, 36, 60 or 72.</figcaption>
+</figure>
+<p>We use llama.cpp release b12676 [10]. In its implementation (<code>src/models/inkling2-loop.cpp</code>), each extra pass gets its own key–value cache slots, and each later pass receives a gated mix of the previous pass's output through a learned gate (model metadata <code>loop.gate_rank = 64</code>). The loader enforces a minimum of 2 passes for a fixed loop and 1 for a “varying” loop. Its only upper bound is the total number of layer slots. We change the count with <code>--override-kv inkling2_loop.loop.count=int:N</code>. A single pass loads only with the extra override <code>loop.varying=bool:true</code>, which may change other behaviour, so we report it separately and mark it with an asterisk. We did not compare llama.cpp's loop against Thinking Machines' reference implementation (Section 7).</p>
+<p>The main build is Unsloth's <code>UD-Q3_K_XL</code> GGUF (13.6 GB, SHA-256 <code>e2d03e8c…797273639</code>) [11], run fully on one Tesla T4 (16 GB). The replication uses ggml-org's <code>IQ4_NL</code> GGUF (17.6 GB, SHA-256 <code>cbdf3fa9…2a81af4</code>) [12] on one 24 GB A10-class GPU. It is a different quantisation method as well as a different bit width.</p>
+
+<h3>3.2&nbsp;&nbsp;Problems</h3>
+<p>We drew 240 candidates with a fixed seed: 120 GSM8K test problems with integer answers [13], and 24 at each of the five difficulty levels of MATH-500 [14, 15], restricted to integer answers and to problems without a drawn figure. An independent automated solver (a separate LLM agent with no access to our runs) re-solved every candidate. We dropped 13 it could not confirm, including one GSM8K item whose reference answer is wrong. We dropped five more for ambiguous wording (four “<i>N</i> times more” items) or duplication. From the remaining items we froze a set of 200 (100 GSM8K; 20 per MATH level), recorded by SHA-256 before any main run. No problem text was edited. The exploratory settings use a 50-problem subset: the first 25 GSM8K items and the first 5 at each MATH level.</p>
+
+<h3>3.3&nbsp;&nbsp;Generation</h3>
+<p>Each problem is sent as a single user turn: an instruction to finish with one line <code>Final answer: &lt;number&gt;</code>, followed by the problem (Appendix A). Sampling follows the model's shipped defaults: temperature 1.0, top-<i>k</i> 50, top-<i>p</i> 1.0. There is one sample per problem. The seed is derived from the problem identifier and shared by every setting, so comparisons are paired. The output cap is 2,048 tokens (thinking plus answer) and the context is 4,096 tokens. A pilot showed that 95% of 3-pass answers finish within 1,424 tokens. Effort is low (0.2) or high (0.9).</p>
+
+<h3>3.4&nbsp;&nbsp;Grading</h3>
+<p>The <b>strict</b> grader (the primary metric) takes the number on the last line beginning with <code>Final answer:</code>, after removing LaTeX wrappers, thousands separators and units. It compares that number with the reference as an exact rational. A line with two numbers is a parse failure, and so is a missing line. <b>Any answer that reaches the token cap counts as wrong</b>, because a reply that never stops cannot be used. A <b>lenient</b> grader (the last number anywhere in the visible answer) is reported as a robustness check. Format-sensitive scoring is a known source of error in math benchmarks [24], so Section 5 audits the grader by hand.</p>
+
+<h3>3.5&nbsp;&nbsp;Statistics</h3>
+<p>Accuracies carry Wilson 95% score intervals [16]. The 2-against-3-pass comparison is paired on problems. We report the difference with a paired percentile bootstrap interval (5,000 resamples) [20] and a two-sided McNemar mid-<i>p</i> value [17, 18], Holm-corrected across the two effort levels [19]. Exploratory comparisons use the same tests on the 50-problem subset and are not corrected or treated as confirmatory.</p>
+
+<h3>3.6&nbsp;&nbsp;Pre-registration</h3>
+<p>Before the main run we ran a 10-problem pilot on problems outside the candidate pool. All settings completed, and its results are disclosed in the hypotheses file. We then wrote down three confirmatory hypotheses (H1: 2 passes scores lower than 3 at each effort level; H2: the 2-pass speed is 1.33× the 3-pass speed, within 10%; H3: 2 passes hits the cap more often). We also wrote down four exploratory hypotheses (E1: neither 4 nor 5 passes beats 3; E2: 1 pass scores below 3; E3: 5 passes scores above 4; E4: at 3 passes high effort does not beat low effort and uses more tokens). The file was hashed before launch. Three replication hypotheses (R1–R3, Section 4.6) were added after the main results and before the replication run. The hash is a local record, not an independent timestamp.</p>
+
+<h3>3.7&nbsp;&nbsp;Integrity checks</h3>
+<p>Every GPU container checked, before its first problem, that (i) the CUDA device was in use, (ii) the effort line appeared in the rendered prompt at both levels, and (iii) the same seed gave identical output twice. All checks passed on every container in every reported run. Speed was measured with a fixed benchmark (one fixed prompt, exactly 128 generated tokens, greedy decoding) before and after each block. In the pilot, loading with <code>loop.count = 3</code> gave byte-identical answers to loading with no override on 20 of 20 problems, which confirms that the override path itself is harmless. Every request and response was appended to a log, and all numbers in this paper are recomputed from those logs.</p>
+
+<h2>4&nbsp;&nbsp;Results</h2>
+
+<h3>4.1&nbsp;&nbsp;Accuracy collapses away from three passes</h3>
+<div class="tablewrap">
+<p class="tcap"><b>Table 1.</b> Strict accuracy (Wilson 95% CI), share of answers cut off at the 2,048-token cap, benchmark speed on a Tesla T4, and generation time per correct answer. The 3-bit build throughout. 1, 4 and 5 passes were run on the 50-problem subset. On that subset 3 passes scores 48/50 (low) and 47/50 (high), and 2 passes 3/50 and 2/50.</p>
+<table>
+<thead><tr><th>Passes</th><th>n</th><th>Low effort</th><th>High effort</th><th>Cut off (low / high)</th><th>Speed (tok/s)</th><th>Speed vs 3</th><th>s per correct (low)</th></tr></thead>
+<tbody>
+<tr><td>1*</td><td>50</td><td>2.0% (0.4–10.5)</td><td>0.0% (0.0–7.1)</td><td>98% / 96%</td><td>57.1</td><td>2.15×</td><td>1,815</td></tr>
+<tr><td>2</td><td>200</td><td>6.0% (3.5–10.2)</td><td>3.5% (1.7–7.0)</td><td>69% / 88%</td><td>36.0</td><td>1.36×</td><td>783</td></tr>
+<tr class="hl"><td><b>3 (trained)</b></td><td>200</td><td><b>96.0%</b> (92.3–98.0)</td><td><b>93.5%</b> (89.2–96.2)</td><td>3% / 6%</td><td>26.5</td><td>1.00×</td><td>14.9</td></tr>
+<tr><td>4</td><td>50</td><td>4.0% (1.1–13.5)</td><td>0.0% (0.0–7.1)</td><td>78% / 96%</td><td>21.3</td><td>0.80×</td><td>2,293</td></tr>
+<tr><td>5</td><td>50</td><td>30.0% (19.1–43.8)</td><td>22.0% (12.8–35.2)</td><td>46% / 64%</td><td>16.6</td><td>0.63×</td><td>246</td></tr>
+</tbody></table>
+</div>
+<p>Table 1 and Figure 2 give the main result. At the trained count the 3-bit model solves 96.0% of problems at low effort and 93.5% at high effort. At 2 passes it solves 6.0% and 3.5%. The paired difference is −90 points at both effort levels (bootstrap 95% CI −94 to −85.5; McNemar mid-<i>p</i> &lt; 10<sup>−4</sup> after Holm correction), so <b>H1 holds</b>. Removing one pass of the loop core removes 12 of 48 layer passes (25% of the per-token computation) and almost all of the model's ability. Adding passes does not help either: 4 passes solves 4% and 0%, and 5 passes 30% and 22% (Section 4.5).</p>
+<figure>
+<img src="fig_2_accuracy.svg" alt="Accuracy by loop count">
+<figcaption><b>Figure 2.</b> Strict accuracy by number of loop passes, with Wilson 95% intervals. Blue: low effort (0.2); orange: high effort (0.9). The shaded column is the trained count. <i>n</i> is the number of problems per effort level. *1 pass requires <code>loop.varying=true</code>.</figcaption>
+</figure>
+
+<h3>4.2&nbsp;&nbsp;Speed follows the layer count exactly</h3>
+<p>Generation on a T4 is memory-bound, so speed should be inversely proportional to the number of layer passes per token. The measured benchmark speeds match that prediction to within 8% at every setting (Figure 3): 2.15× (predicted 2.00×) at 1 pass, 1.36× (1.33×) at 2, 0.80× (0.80×) at 4, and 0.63× (0.67×) at 5. <b>H2 holds</b> (1.36 against 1.33, a 2% deviation). The speed side of the dial works as intended; only the quality side fails. Measured per correct answer rather than per token, however, 2 passes is the slowest useful setting. At low effort it spends 783 seconds of generation per correct answer against 14.9 at 3 passes, about 52 times worse (Table 1).</p>
+<figure>
+<img src="fig_3_speed.svg" alt="Measured against predicted speed">
+<figcaption><b>Figure 3.</b> Fixed-benchmark generation speed against layer passes per token (3-bit build, Tesla T4). The dashed curve is the prediction speed ∝ 1/passes, anchored at the 3-pass measurement. Ratios are relative to 3 passes.</figcaption>
+</figure>
+
+<h3>4.3&nbsp;&nbsp;How the answers fail</h3>
+<p>Most failures away from three passes are not wrong numbers. They are replies that never stop (Figure 4). At 2 passes, 68.5% (low) and 87.5% (high) of replies run to the cap, against 3% and 6% at 3 passes; in counts, 137 against 6 and 175 against 12. <b>H3 holds.</b> The length distributions (Figure 5) show the same split. At 3 passes the median reply is 252 tokens (low) and 370 (high). At every other count except 5 passes at low effort, the median reply hits the cap.</p>
+<figure>
+<img src="fig_4_outcomes.svg" alt="Outcome breakdown">
+<figcaption><b>Figure 4.</b> What each answer ended as, by setting and effort. “No valid final line” means the reply stopped but had no parsable <code>Final answer:</code> line. Numbers are percentages of answers (labels shown for segments of 9% or more).</figcaption>
+</figure>
+<figure>
+<img src="fig_6_length.svg" alt="Cumulative distribution of reply length">
+<figcaption><b>Figure 5.</b> Cumulative share of replies that finished within a given number of tokens (low effort). The jump at the dotted line is the cap: replies that never stopped. Labels are placed at the share that finished before the cap.</figcaption>
+</figure>
+
+<h3>4.4&nbsp;&nbsp;Difficulty does not explain the collapse</h3>
+<p>At 3 passes accuracy falls with difficulty, from 97–98% on GSM8K to 16/20 (low) and 15/20 (high) on MATH level 5 (Figure 6). At 2 passes accuracy is flat and near zero at every level: never more than 3 of 20 on any MATH level, and 6 of 100 on GSM8K. The 12 problems solved at 2 passes (low effort) split evenly, 6 from GSM8K and 6 from MATH (levels 1, 1, 1, 2, 3 and 5), so survival is not concentrated on easy items.</p>
+<figure>
+<img src="fig_5_difficulty.svg" alt="Accuracy by difficulty level">
+<figcaption><b>Figure 6.</b> Accuracy by difficulty tier for 3 passes (blue) and 2 passes (orange); solid lines low effort, dashed lines high effort. GSM8K has 100 problems; each MATH-500 level has 20.</figcaption>
+</figure>
+
+<h3>4.5&nbsp;&nbsp;Exploratory settings: 1, 4 and 5 passes</h3>
+<p>On the 50-problem subset every non-trained count scores far below 3 passes. The paired differences against 3 passes are −94 points for 1 pass at both efforts (95% CI −100 to −86), −92 and −94 for 4 passes, and −66 (−78 to −52) and −72 (−84 to −58) for 5 passes. <b>E1 and E2 hold.</b> The unexpected result is that <b>5 passes is much better than 4</b>: 15 against 2 correct at low effort and 11 against 0 at high effort. 5 passes also hits the cap less often (46% against 78% at low effort). We predicted this ordering (E3) after the pilot hinted at it, and it held on fresh problems. We have no explanation for it. With only two odd counts above one (3 and 5), we cannot tell whether odd counts are special or 5 is simply less damaging than 4. Section 8 proposes a direct test.</p>
+
+<h3>4.6&nbsp;&nbsp;Replication with a 4-bit build</h3>
+<p>A plausible objection is that the 3-bit build is unusually fragile. We repeated the confirmatory comparison (3 against 2 passes, all 200 problems, the same seeds, cap and grader; low effort only, for budget reasons) with ggml-org's <code>IQ4_NL</code> build on 24 GB A10-class GPUs. Before the run we predicted R1 (2 passes below 3), R2 (2 passes stays below 20%) and R3 (speed ratio 1.33 within 10%). All three hold (Table 2, Figure 7). The 4-bit build scores 97.0% (93.6–98.6) at 3 passes and 7.0% (4.2–11.4) at 2 passes, a difference of −90 points (−94 to −85.5). Its speed ratio is 1.35× (45.2 against 61.2 tokens per second). <b>The collapse is not an artefact of the 3-bit quantisation.</b></p>
+<div class="tablewrap">
+<p class="tcap"><b>Table 2.</b> The confirmatory comparison in both builds, at low effort on all 200 problems. Speeds are not comparable across rows, because the builds ran on different GPUs; only the within-row ratio is.</p>
+<table>
+<thead><tr><th>Build</th><th>GPU</th><th>3 passes</th><th>2 passes</th><th>Difference (95% CI)</th><th>Cut off at 2 passes</th><th>Speed, 2 vs 3</th></tr></thead>
+<tbody>
+<tr><td>3-bit <code>UD-Q3_K_XL</code></td><td>T4</td><td>96.0%</td><td>6.0%</td><td>−90 (−94 to −85.5)</td><td>68.5%</td><td>1.36×</td></tr>
+<tr><td>4-bit <code>IQ4_NL</code></td><td>A10 / A10G</td><td>97.0%</td><td>7.0%</td><td>−90 (−94 to −85.5)</td><td>67.0%</td><td>1.35×</td></tr>
+</tbody></table>
+</div>
+<figure>
+<img src="fig_8_replication.svg" alt="3-bit against 4-bit">
+<figcaption><b>Figure 7.</b> Accuracy at 3 and 2 passes in the two builds (low effort, <i>n</i> = 200, Wilson 95% intervals).</figcaption>
+</figure>
+
+<h3>4.7&nbsp;&nbsp;Thinking effort</h3>
+<p>At 3 passes, high effort scored 2.5 points <i>lower</i> than low effort (93.5% against 96.0%) and used longer replies (median 370 against 252 tokens). <b>E4 holds</b>, though the difference in accuracy was not tested for significance. The extra failures at high effort are mostly cap hits (12 against 6). At every broken loop count, high effort also scored at or below low effort. A plausible but untested reason is that longer thinking gives the degeneration more room to develop.</p>
+
+<h3>4.8&nbsp;&nbsp;Further observations</h3>
+<p><b>Success at 2 passes is a strict subset of success at 3.</b> Of 200 paired problems, 180 are solved only by 3 passes, 12 by both, 8 by neither, and <b>none</b> by 2 passes alone (low effort, 3-bit). The pattern is the same at high effort (180 / 7 / 13 / 0) and in the 4-bit build (180 / 14 / 6 / 0). Removing a pass never unlocks an answer the trained model misses. It only removes answers. The surviving problems also overlap across builds more than chance would predict: 3 problems are solved at 2 passes by both builds, against 0.84 expected if survival were independent. The counts are too small to read much into this.</p>
+<p><b>A thinking-channel skip that leaks chat-format tokens.</b> In a share of replies away from three passes, the server's reasoning parser receives no thinking section at all. The visible answer then contains the model's own end-of-message and message-header tokens (Table 3). Typically the reasoning text is followed by <code>&lt;|end_message|&gt;&lt;|message_model|&gt;&lt;|content_text|&gt;</code> and a second “final” message, and then the reply often keeps going to the cap (Appendix B). The two symptoms coincide exactly: every reply with leaked tokens has an empty thinking section, and at 2 passes every reply with an empty thinking section has leaked tokens. The skip occurs in 36% (low) and 27% (high) of 2-pass replies, and in 38% in the 4-bit build. It <b>never</b> occurs at 3 passes (0 of 600 replies across both builds). It is a symptom, not the cause, of the collapse: at 2 passes, replies that skip thinking are about as accurate as those that do not (4/72 against 8/128 at low effort).</p>
+<div class="tablewrap">
+<p class="tcap"><b>Table 3.</b> Replies whose thinking section was empty and whose visible answer contained raw chat-format tokens.</p>
+<table>
+<thead><tr><th>Passes</th><th>3-bit, low</th><th>3-bit, high</th><th>4-bit, low</th></tr></thead>
+<tbody>
+<tr><td>1*</td><td>2 / 50 (4%)</td><td>2 / 50 (4%)</td><td>—</td></tr>
+<tr><td>2</td><td>72 / 200 (36%)</td><td>54 / 200 (27%)</td><td>76 / 200 (38%)</td></tr>
+<tr class="hl"><td>3</td><td>0 / 200</td><td>0 / 200</td><td>0 / 200</td></tr>
+<tr><td>4</td><td>5 / 50 (10%)</td><td>11 / 50 (22%)</td><td>—</td></tr>
+<tr><td>5</td><td>1 / 50 (2%)</td><td>0 / 50</td><td>—</td></tr>
+</tbody></table>
+</div>
+<p><b>The damage is visible from the first words.</b> Degenerate repetition is a known failure of neural text generation [21]. The Inkling 2 Mini model card itself lists “repetitive reasoning loops” among its limitations [1]. To see where in a reply the text degrades, we split each reply (thinking plus answer) into consecutive 64-word windows. For each window we measured the share of distinct words (Figure 8). At 3 passes the first window has 77.0% distinct words, and the share stays near that level. At every other count the first window is already lower: 65.5% at 1 pass, 68.2% at 2, 70.1% at 4 and 74.1% at 5. At 1 and 2 passes the share then falls steadily, reaching 32.1% at 2 passes by about 1,250 words. At 4 and 5 passes it stays below the 3-pass level but roughly flat. The replies do not start as normal reasoning and then break; they are off from the first words, and at 1 and 2 passes they get worse the longer they run. Later windows only include replies long enough to reach them, so the right-hand part of each curve describes the long replies only.</p>
+<figure>
+<img src="fig_7_degeneration.svg" alt="Distinct words by position">
+<figcaption><b>Figure 8.</b> Mean share of distinct words in consecutive 64-word windows of each reply, by position (low effort; points with at least 20 contributing replies). The 3-pass curve is short because its replies are short.</figcaption>
+</figure>
+
+<h2>5&nbsp;&nbsp;Robustness of the grading</h2>
+<p><b>Hand audit.</b> We read 30 randomly drawn graded answers (across all settings) against their full reply text; all 30 were graded correctly. We also read every 3-pass miss (8 at low effort and 13 at high). 18 reached the cap, mostly while still working on long intermediate-algebra or precalculus problems. Three answers on two problems were genuine model errors whose reference answers we re-derived and confirmed (gsm8k-420: 21,000 against the correct 17,000; gsm8k-1019: 113 against 98 at both effort levels, ignoring the 15 late check-outs).</p>
+<p><b>Strict against lenient.</b> The two graders disagree on 18 of 1,100 answers in the main runs, all at non-trained counts and none at 3 passes. Ten were cut off at the cap. The other eight end in a malformed final line such as <code>Final answer: 28Final answer: 28</code>, or in the leaked-token pattern of Section 4.8. Counting all 18 as correct would move 2 passes from 6.0% to 10.5% (low effort) and leave every conclusion unchanged.</p>
+<div class="tablewrap">
+<p class="tcap"><b>Table 4.</b> Outcome of every pre-registered hypothesis.</p>
+<table>
+<thead><tr><th class="l">Hypothesis</th><th class="l">Prediction</th><th class="l">Result</th><th class="l">Outcome</th></tr></thead>
+<tbody>
+<tr><td>H1 (confirmatory)</td><td class="l">2 passes &lt; 3 passes, each effort</td><td class="l">−90 / −90 points, Holm <i>p</i> &lt; 10<sup>−4</sup></td><td class="l">Holds</td></tr>
+<tr><td>H2 (confirmatory)</td><td class="l">2-pass speed 1.33× ± 10%</td><td class="l">1.36×</td><td class="l">Holds</td></tr>
+<tr><td>H3 (confirmatory)</td><td class="l">2 passes hits the cap more often</td><td class="l">137 vs 6 (low), 175 vs 12 (high)</td><td class="l">Holds</td></tr>
+<tr><td>E1</td><td class="l">neither 4 nor 5 beats 3</td><td class="l">−92 / −94 (4), −66 / −72 (5)</td><td class="l">Holds</td></tr>
+<tr><td>E2</td><td class="l">1 pass (varying) &lt; 3</td><td class="l">−94 / −94</td><td class="l">Holds</td></tr>
+<tr><td>E3</td><td class="l">5 passes &gt; 4 passes</td><td class="l">15 vs 2, 11 vs 0 (of 50)</td><td class="l">Holds</td></tr>
+<tr><td>E4</td><td class="l">at 3 passes high effort ≯ low; more tokens</td><td class="l">93.5% vs 96.0%; 370 vs 252 tokens</td><td class="l">Holds</td></tr>
+<tr><td>R1</td><td class="l">4-bit: 2 passes &lt; 3</td><td class="l">7.0% vs 97.0%</td><td class="l">Holds</td></tr>
+<tr><td>R2</td><td class="l">4-bit: 2 passes &lt; 20%</td><td class="l">7.0%</td><td class="l">Holds</td></tr>
+<tr><td>R3</td><td class="l">4-bit: speed ratio 1.33× ± 10%</td><td class="l">1.35×</td><td class="l">Holds</td></tr>
+</tbody></table>
+</div>
+
+<h2>6&nbsp;&nbsp;Discussion</h2>
+<p><b>The loop count is part of the model.</b> The layers after the loop core (18–23) and the gate between passes were trained on the hidden states produced after exactly three passes. Our results are consistent with those downstream components depending on that specific distribution: one pass fewer or more yields states the rest of the network cannot use. This contrasts with recurrent-depth models trained with a sampled iteration count [5] and with early-exit models trained for exit [8]. In both cases robustness to depth was an explicit training objective. Inkling 2 Mini shows that looping alone does not provide that robustness: a looped model is only as flexible as its training made it.</p>
+<p><b>Practical consequence.</b> For users of the released weights, changing the loop count is not a usable speed setting. The 1.36× speed-up at 2 passes buys a roughly 50-fold loss in useful throughput. Quantisation to 3 or 4 bits, by contrast, costs almost nothing at the trained count (96–97% here). Lower bit width is the right way to save memory and time; changing the loop is not.</p>
+<p><b>Why might 5 beat 4?</b> We can only offer hypotheses. If the gate between passes behaves partly like a damped oscillation around a fixed point, states after an odd number of passes might sit closer to the trained third-pass state than states after an even number. Alternatively, more total computation may partly compensate for being off-distribution. Section 8 proposes direct tests of both.</p>
+<p><b>The thinking-channel skip</b> suggests that the formatting behaviour learned in post-training, such as opening and closing the thinking channel and emitting the end-of-message token at the right place, is among the first things lost. Because it never occurs at 3 passes and occurs at the same rate in two different quantisations, it is a property of the loop change, not of the build.</p>
+
+<h2>7&nbsp;&nbsp;Limitations</h2>
+<ul>
+<li><b>One engine.</b> All results use llama.cpp's implementation of the loop. We did not verify that its behaviour at counts other than 3, including how it initialises the cache slots and gates of extra passes, matches Thinking Machines' reference implementation.</li>
+<li><b>Quantised builds only.</b> We tested 3-bit and 4-bit builds; the full-precision model needs more GPU memory than we used. The two builds agree closely, but this is not proof for full precision.</li>
+<li><b>One task family, one sample.</b> Integer-answer math problems, one sample per problem, a 2,048-token cap. A longer cap would turn some cut-off replies into answers, mostly at 5 passes, where 46% of replies were cut off.</li>
+<li><b>Exploratory settings on 50 problems.</b> The 1-, 4- and 5-pass estimates have wide intervals, and the 1-pass setting also changes the <code>varying</code> flag.</li>
+<li><b>Self-recorded pre-registration.</b> Hypotheses were hashed locally before each run rather than registered with a third party.</li>
+<li><b>Replication scope.</b> The 4-bit replication covers the confirmatory comparison at low effort only, on different GPU hardware.</li>
+</ul>
+
+<h2>8&nbsp;&nbsp;Hypotheses for further work</h2>
+<p>Each of the following can be tested with the released harness and modest compute.</p>
+<div class="box">
+<p><b>F1 — Parity.</b> If the 5-over-4 result reflects parity, then 7 passes beats 6, and 6 does no better than 4. <i>Test:</i> counts 6 and 7 on the 50-problem subset.</p>
+<p><b>F2 — Trained robustness.</b> Fine-tuning with a randomly sampled loop count per step, as in [5] (for example with LoRA adapters), will make accuracy degrade gradually with the count instead of collapsing. <i>Test:</i> a short LoRA run sampling <i>N</i> ∈ {2, 3, 4}, then repeat Table 1.</p>
+<p><b>F3 — Fractional loops.</b> Running the third pass on only the first <i>k</i> of the 12 core layers interpolates between the 2- and 3-pass results. A sharp threshold in <i>k</i> would locate the layers that matter. <i>Test:</i> <i>k</i> = 0, 3, 6, 9, 12.</p>
+<p><b>F4 — Fixed point.</b> If the core converges towards a fixed point, the distance between consecutive pass outputs shrinks from pass 1 to pass 3. A fourth pass then moves the state further than the downstream layers can absorb. <i>Test:</i> log hidden states per pass on a few hundred tokens.</p>
+<p><b>F5 — Gate damping.</b> Scaling the inter-pass gate towards zero on passes beyond the third will make 4 and 5 passes behave like 3. <i>Test:</i> scale the gate output by α ∈ {0, 0.25, 0.5, 1} on extra passes.</p>
+<p><b>F6 — Reference implementation.</b> The collapse will reproduce in the reference Transformers implementation. If it does not, it is partly an artefact of llama.cpp's handling of extra passes.</p>
+<p><b>F7 — Longer budget at 5 passes.</b> With an 8,192-token cap, 5-pass accuracy rises substantially, because many of its failures are cut-offs. 2- and 4-pass accuracy does not, because their replies degenerate rather than run slowly.</p>
+<p><b>F8 — Channel skip as an early warning.</b> The thinking-channel skip appears within the first few dozen tokens. A cheap detector on the first 64 tokens (distinct-word share, or emission of the end-of-message token) predicts a failed reply with high accuracy. <i>Test:</i> score the existing logs.</p>
+</div>
+
+<h2>9&nbsp;&nbsp;Conclusion</h2>
+<p>Changing Inkling 2 Mini's loop count at load time does exactly what the arithmetic says to speed and nearly destroys accuracy. The model solves 96% of our problems at its trained three passes and 2–6% at one, two or four. Five passes is a partial exception that we cannot yet explain. The result holds at two effort levels and in two independently quantised builds, and it survives a hand audit of the grading. Recurrent depth gives a model an adjustable dial only if the model is trained to use it. For these released weights the loop count should be left at three.</p>
+
+<h2>Reproducibility and cost</h2>
+<p class="small">The harness (<code>harness/modal_app.py</code> runner, <code>harness/grader.py</code>, <code>harness/analyze.py</code>), the frozen problem set (<code>data/problems.jsonl</code>, SHA-256 <code>50066923…7f111929</code>), the hypotheses file, and every raw request and response (<code>runs/full1</code>, <code>runs/explore1</code>, <code>runs/q4full1</code>) are published at <a href="https://github.com/plox-sumit/inkling2-mini-loop-count">github.com/plox-sumit/inkling2-mini-loop-count</a>.The figures are regenerated by <code>paper/make_figures.py</code>. Each setting ran in its own container on Modal [22]. One container was pre-empted by the provider and resumed from its log with no lost or duplicated answers. The reported experiments, including the pilot, used about 19 GPU-container hours and $16.87 of metered compute, all covered by the provider's free monthly credit.</p>
+
+<h2>References</h2>
+<ol class="refs">
+<li>Thinking Machines Lab. <i>Inkling-2-Mini</i> (model card). Hugging Face, 20 November 2026. <a href="https://huggingface.co/thinkingmachines/Inkling-2-Mini">huggingface.co/thinkingmachines/Inkling-2-Mini</a></li>
+<li>M. Dehghani, S. Gouws, O. Vinyals, J. Uszkoreit, Ł. Kaiser. Universal Transformers. <i>ICLR</i>, 2019. arXiv:1807.03819.</li>
+<li>A. Graves. Adaptive Computation Time for Recurrent Neural Networks. arXiv:1603.08983, 2016.</li>
+<li>Z. Lan, M. Chen, S. Goodman, K. Gimpel, P. Sharma, R. Soricut. ALBERT: A Lite BERT for Self-supervised Learning of Language Representations. <i>ICLR</i>, 2020. arXiv:1909.11942.</li>
+<li>J. Geiping, S. McLeish, N. Jain, J. Kirchenbauer, S. Singh, B. R. Bartoldson, B. Kailkhura, A. Bhatele, T. Goldstein. Scaling up Test-Time Compute with Latent Reasoning: A Recurrent Depth Approach. arXiv:2502.05171, 2025.</li>
+<li>N. Saunshi, N. Dikkala, Z. Li, S. Kumar, S. J. Reddi. Reasoning with Latent Thoughts: On the Power of Looped Transformers. <i>ICLR</i>, 2025. arXiv:2502.17416.</li>
+<li>A. Gromov, K. Tirumala, H. Shapourian, P. Glorioso, D. A. Roberts. The Unreasonable Ineffectiveness of the Deeper Layers. arXiv:2403.17887, 2024.</li>
+<li>M. Elhoushi et al. LayerSkip: Enabling Early Exit Inference and Self-Speculative Decoding. <i>ACL</i>, 2024. arXiv:2404.16710.</li>
+<li>N. Shazeer, A. Mirhoseini, K. Maziarz, A. Davis, Q. Le, G. Hinton, J. Dean. Outrageously Large Neural Networks: The Sparsely-Gated Mixture-of-Experts Layer. <i>ICLR</i>, 2017. arXiv:1701.06538.</li>
+<li>ggml-org. <i>llama.cpp</i>, release b12676; loop implementation in <code>src/models/inkling2-loop.cpp</code>. <a href="https://github.com/ggml-org/llama.cpp/tree/b12676">github.com/ggml-org/llama.cpp/tree/b12676</a></li>
+<li>Unsloth. <i>Inkling-2-Mini-GGUF</i>, file <code>Mainline_Support/Inkling-2-Mini-UD-Q3_K_XL.gguf_file</code>. <a href="https://huggingface.co/unsloth/Inkling-2-Mini-GGUF">huggingface.co/unsloth/Inkling-2-Mini-GGUF</a></li>
+<li>ggml-org. <i>Inkling-2-Mini-GGUF</i>, file <code>Inkling-2-Mini-IQ4_NL.gguf</code>. <a href="https://huggingface.co/ggml-org/Inkling-2-Mini-GGUF">huggingface.co/ggml-org/Inkling-2-Mini-GGUF</a></li>
+<li>K. Cobbe, V. Kosaraju, M. Bavarian, M. Chen, H. Jun, Ł. Kaiser, M. Plappert, J. Tworek, J. Hilton, R. Nakano, C. Hesse, J. Schulman. Training Verifiers to Solve Math Word Problems. arXiv:2110.14168, 2021.</li>
+<li>D. Hendrycks, C. Burns, S. Kadavath, A. Arora, S. Basart, E. Tang, D. Song, J. Steinhardt. Measuring Mathematical Problem Solving With the MATH Dataset. <i>NeurIPS Datasets and Benchmarks</i>, 2021. arXiv:2103.03874.</li>
+<li>H. Lightman, V. Kosaraju, Y. Burda, H. Edwards, B. Baker, T. Lee, J. Leike, J. Schulman, I. Sutskever, K. Cobbe. Let's Verify Step by Step. arXiv:2305.20050, 2023 (source of the MATH-500 subset).</li>
+<li>E. B. Wilson. Probable Inference, the Law of Succession, and Statistical Inference. <i>Journal of the American Statistical Association</i> 22(158):209–212, 1927.</li>
+<li>Q. McNemar. Note on the Sampling Error of the Difference Between Correlated Proportions or Percentages. <i>Psychometrika</i> 12(2):153–157, 1947.</li>
+<li>M. W. Fagerland, S. Lydersen, P. Laake. The McNemar Test for Binary Matched-Pairs Data: Mid-p and Asymptotic Are Better than Exact Conditional. <i>BMC Medical Research Methodology</i> 13:91, 2013.</li>
+<li>S. Holm. A Simple Sequentially Rejective Multiple Test Procedure. <i>Scandinavian Journal of Statistics</i> 6(2):65–70, 1979.</li>
+<li>B. Efron. Bootstrap Methods: Another Look at the Jackknife. <i>The Annals of Statistics</i> 7(1):1–26, 1979.</li>
+<li>A. Holtzman, J. Buys, L. Du, M. Forbes, Y. Choi. The Curious Case of Neural Text Degeneration. <i>ICLR</i>, 2020. arXiv:1904.09751.</li>
+<li>Modal Labs. Pricing and GPU rates; Preemption guide. <a href="https://modal.com/pricing">modal.com/pricing</a>, <a href="https://modal.com/docs/guide/preemption">modal.com/docs/guide/preemption</a> (accessed 26 November 2026).</li>
+<li>Unsloth. Inkling: how to run (thinking-effort levels and recommended sampling). <a href="https://unsloth.ai/docs/models/inkling.md">unsloth.ai/docs/models/inkling.md</a> (accessed 24 November 2026).</li>
+<li>Hugging Face. Fixing open LLM leaderboard math evaluation with Math-Verify. <a href="https://huggingface.co/blog/math_verify_leaderboard">huggingface.co/blog/math_verify_leaderboard</a></li>
+<li>Thinking Machines Lab. Introducing Inkling. <a href="https://thinkingmachines.ai/news/introducing-inkling/">thinkingmachines.ai/news/introducing-inkling</a></li>
+</ol>
+
+<h2 class="pb">Appendix A&nbsp;&nbsp;Prompt and settings</h2>
+<p>User turn (the chat template adds the system turn with <code>Thinking effort level: 0.2</code> or <code>0.9</code>):</p>
+<div class="mono">Solve the following problem. Finish your reply with a single line in exactly this form:
+Final answer: &lt;number&gt;
+
+Problem: &lt;problem text&gt;</div>
+<div class="tablewrap">
+<p class="tcap"><b>Table A1.</b> Fixed settings.</p>
+<table>
+<thead><tr><th class="l">Item</th><th class="l">Value</th></tr></thead>
+<tbody>
+<tr><td>Engine</td><td class="l">llama.cpp b12676, CUDA 12.8 release binaries, <code>-ngl 99 -c 4096 --parallel 1</code></td></tr>
+<tr><td>Loop override</td><td class="l"><code>--override-kv inkling2_loop.loop.count=int:N</code> (plus <code>loop.varying=bool:true</code> for N = 1)</td></tr>
+<tr><td>Sampling</td><td class="l">temperature 1.0, top-k 50, top-p 1.0, one sample, seed = first 8 hex digits of SHA-256(problem id)</td></tr>
+<tr><td>Limits</td><td class="l">2,048 output tokens, 4,096 context</td></tr>
+<tr><td>Effort</td><td class="l">low 0.2, high 0.9 via <code>chat_template_kwargs.reasoning_effort</code></td></tr>
+<tr><td>Hardware</td><td class="l">3-bit: one Tesla T4 (15,360 MiB) per setting; 4-bit: one A10 / A10G (23,028 MiB) per setting</td></tr>
+<tr><td>Problem set</td><td class="l">200 items: GSM8K test 100; MATH-500 levels 1–5, 20 each; integer answers, no figures</td></tr>
+</tbody></table>
+</div>
+
+<h2>Appendix B&nbsp;&nbsp;What the failures look like</h2>
+<p>Ends of real replies, copied from the logs (whitespace collapsed).</p>
+<p class="small"><b>2 passes, MATH number theory, reference answer 2</b> (thinking-channel skip; the strict grader finds no clean final line, the lenient grader counts it correct):</p>
+<div class="mono">… wording expected "3." Final wording expected answer 5?" I trust Final answer: 2."&lt;|end_message|&gt;&lt;|message_model|&gt;&lt;|content_text|&gt;Final answer: 2&lt;|end_message|&gt;</div>
+<p class="small"><b>2 passes, MATH algebra, reference answer 11</b> (correct value, malformed line):</p>
+<div class="mono">Final answer: 11Final answer: 2/x? Hmm wait. Let's verify: 4/(11): 4/(x11)=4/6=3? 2/3 yes. Correct. Final answer: 11Final answer: 11</div>
+<p class="small"><b>4 passes, MATH number theory, reference answer 3</b> (cut off at the cap):</p>
+<div class="mono">… r plplass place Place place Placeplace Place placing placedPlaceplac place placement place</div>
+<p class="small"><b>3 passes, GSM8K, reference answer 15</b> (typical trained-count reply):</p>
+<div class="mono">… Total cupcakes he has: 8 + 40 = 48 Cupcakes still needed: 63 − 48 = 15 Final answer: 15</div>
+
+<h2>Appendix C&nbsp;&nbsp;Full results</h2>
+<div class="tablewrap">
+<p class="tcap"><b>Table C1.</b> All settings, 3-bit build. Lenient = last number anywhere in the visible answer. No-final-line counts replies that stopped without a parsable final line or were cut off. Tokens per correct = all tokens generated in the block divided by correct answers.</p>
+<table>
+<thead><tr><th>Setting</th><th>Effort</th><th>n</th><th>Correct</th><th>Strict</th><th>Lenient</th><th>No final line</th><th>Median tokens</th><th>Tokens per correct</th></tr></thead>
+<tbody>
+<tr><td>1*</td><td>low</td><td>50</td><td>1</td><td>2.0%</td><td>2.0%</td><td>96%</td><td>2,048</td><td>100,490</td></tr>
+<tr><td>1*</td><td>high</td><td>50</td><td>0</td><td>0.0%</td><td>0.0%</td><td>96%</td><td>2,048</td><td>—</td></tr>
+<tr><td>2</td><td>low</td><td>200</td><td>12</td><td>6.0%</td><td>10.5%</td><td>76.5%</td><td>2,048</td><td>27,226</td></tr>
+<tr><td>2</td><td>high</td><td>200</td><td>7</td><td>3.5%</td><td>7.0%</td><td>90%</td><td>2,048</td><td>54,310</td></tr>
+<tr class="hl"><td>3</td><td>low</td><td>200</td><td>192</td><td>96.0%</td><td>96.0%</td><td>3%</td><td>252</td><td>395</td></tr>
+<tr class="hl"><td>3</td><td>high</td><td>200</td><td>187</td><td>93.5%</td><td>93.5%</td><td>6%</td><td>370</td><td>617</td></tr>
+<tr><td>4</td><td>low</td><td>50</td><td>2</td><td>4.0%</td><td>6.0%</td><td>88%</td><td>2,048</td><td>47,422</td></tr>
+<tr><td>4</td><td>high</td><td>50</td><td>0</td><td>0.0%</td><td>2.0%</td><td>96%</td><td>2,048</td><td>—</td></tr>
+<tr><td>5</td><td>low</td><td>50</td><td>15</td><td>30.0%</td><td>30.0%</td><td>50%</td><td>1,256</td><td>3,957</td></tr>
+<tr><td>5</td><td>high</td><td>50</td><td>11</td><td>22.0%</td><td>22.0%</td><td>64%</td><td>2,048</td><td>6,908</td></tr>
+</tbody></table>
+</div>
+
+</body>
+</html>

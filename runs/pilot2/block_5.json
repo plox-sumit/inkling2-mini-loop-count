@@ -1,0 +1,68 @@
+{
+ "run": "pilot2",
+ "setting": "5",
+ "overrides": [
+  "inkling2_loop.loop.count=int:5"
+ ],
+ "ctx": 4096,
+ "cap": 2048,
+ "sampling": {
+  "temperature": 1.0,
+  "top_k": 50,
+  "top_p": 1.0
+ },
+ "efforts": {
+  "low": 0.2,
+  "high": 0.9
+ },
+ "harness_sha256": "5d9b6a2b900b21983e52c3053da283f530305c75dc2e78ff73a8dda729f644e1",
+ "llama_build": "b12676",
+ "model_sha256": "e2d03e8c92ac21cff0e3309b95f40dfd27d1825184f0d2bc09db249797273639",
+ "started": 1795636752.5101738,
+ "status": "complete",
+ "host": "container-5",
+ "checks": {
+  "cuda_device_listed": true,
+  "effort_line_low": true,
+  "rendered_prompt_low": "<|message_system|><|content_text|>Thinking effort level: 0.2<|end_message|><|message_user|><|content_text|>Solve the following problem. Finish your reply with a single line in exactly this form:\nFinal answer: <number>\n\nProblem: 1+1<|end_message|>",
+  "effort_line_high": true,
+  "rendered_prompt_high": "<|message_system|><|content_text|>Thinking effort level: 0.9<|end_message|><|message_user|><|content_text|>Solve the following problem. Finish your reply with a single line in exactly this form:\nFinal answer: <number>\n\nProblem: 1+1<|end_message|>",
+  "same_seed_same_output": true
+ },
+ "speed": [
+  {
+   "at": 1795636901.8878226,
+   "tokens_per_second": 17.87577266971709,
+   "tokens": 128
+  },
+  {
+   "at": 1795637117.3338501,
+   "tokens_per_second": 17.938114071433525,
+   "tokens": 128
+  },
+  {
+   "at": 1795638500.6505966,
+   "tokens_per_second": 17.848193664425292,
+   "tokens": 128
+  }
+ ],
+ "gpu": "Tesla T4, 15360 MiB, 620.70.06",
+ "server_args": [
+  "/opt/llama/llama-b12676/llama-server",
+  "-m",
+  "/vol/models/q3.gguf",
+  "-ngl",
+  "99",
+  "-c",
+  "4096",
+  "--port",
+  "8777",
+  "--parallel",
+  "1",
+  "--override-kv",
+  "inkling2_loop.loop.count=int:5"
+ ],
+ "load_seconds": 81.1,
+ "restarts": 0,
+ "ended": 1795638500.650604
+}

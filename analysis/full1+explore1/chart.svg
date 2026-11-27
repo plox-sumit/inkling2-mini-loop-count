@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="460" font-family="sans-serif" font-size="13">
+<rect width="760" height="460" fill="white"/>
+<text x="380.0" y="22" text-anchor="middle" font-size="15">Inkling 2 Mini: accuracy against speed by loop passes</text>
+<line x1="70" y1="400.0" x2="730" y2="400.0" stroke="#ddd"/><text x="62" y="404.0" text-anchor="end">0%</text>
+<line x1="70" y1="328.0" x2="730" y2="328.0" stroke="#ddd"/><text x="62" y="332.0" text-anchor="end">20%</text>
+<line x1="70" y1="256.0" x2="730" y2="256.0" stroke="#ddd"/><text x="62" y="260.0" text-anchor="end">40%</text>
+<line x1="70" y1="184.0" x2="730" y2="184.0" stroke="#ddd"/><text x="62" y="188.0" text-anchor="end">60%</text>
+<line x1="70" y1="112.0" x2="730" y2="112.0" stroke="#ddd"/><text x="62" y="116.0" text-anchor="end">80%</text>
+<line x1="70" y1="40.0" x2="730" y2="40.0" stroke="#ddd"/><text x="62" y="44.0" text-anchor="end">100%</text>
+<text x="70.0" y="418" text-anchor="middle">0</text>
+<text x="175.0788091068301" y="418" text-anchor="middle">10</text>
+<text x="280.1576182136602" y="418" text-anchor="middle">20</text>
+<text x="385.2364273204903" y="418" text-anchor="middle">30</text>
+<text x="490.31523642732043" y="418" text-anchor="middle">40</text>
+<text x="595.3940455341506" y="418" text-anchor="middle">50</text>
+<text x="700.4728546409806" y="418" text-anchor="middle">60</text>
+<text x="380.0" y="446" text-anchor="middle">generation speed, tokens per second (fixed benchmark, one T4)</text>
+<text x="18" y="230.0" text-anchor="middle" transform="rotate(-90 18 230.0)">problems solved</text>
+<line x1="674.9999999999999" y1="400.0" x2="674.9999999999999" y2="374.44" stroke="#d62728" stroke-width="2"/>
+<circle cx="674.9999999999999" cy="400.0" r="5" fill="#d62728"/>
+<line x1="664.9999999999999" y1="398.56" x2="664.9999999999999" y2="362.2" stroke="#1f77b4" stroke-width="2"/>
+<circle cx="664.9999999999999" cy="392.8" r="5" fill="#1f77b4"/>
+<text x="669.9999999999999" y="146.0" text-anchor="middle" fill="#555">1 pass* (n=50)</text>
+<line x1="453.2837127845884" y1="393.88" x2="453.2837127845884" y2="374.8" stroke="#d62728" stroke-width="2"/>
+<circle cx="453.2837127845884" cy="387.4" r="5" fill="#d62728"/>
+<line x1="443.2837127845884" y1="387.4" x2="443.2837127845884" y2="363.28" stroke="#1f77b4" stroke-width="2"/>
+<circle cx="443.2837127845884" cy="378.4" r="5" fill="#1f77b4"/>
+<text x="448.2837127845884" y="130.0" text-anchor="middle" fill="#555">2 passes (n=200)</text>
+<line x1="353.4588441330998" y1="78.88" x2="353.4588441330998" y2="53.68000000000001" stroke="#d62728" stroke-width="2"/>
+<circle cx="353.4588441330998" cy="63.39999999999998" r="5" fill="#d62728"/>
+<line x1="343.4588441330998" y1="67.71999999999997" x2="343.4588441330998" y2="47.19999999999999" stroke="#1f77b4" stroke-width="2"/>
+<circle cx="343.4588441330998" cy="54.400000000000034" r="5" fill="#1f77b4"/>
+<text x="348.4588441330998" y="162.0" text-anchor="middle" fill="#555">3 passes (n=200)</text>
+<line x1="298.81786339754814" y1="400.0" x2="298.81786339754814" y2="374.44" stroke="#d62728" stroke-width="2"/>
+<circle cx="298.81786339754814" cy="400.0" r="5" fill="#d62728"/>
+<line x1="288.81786339754814" y1="396.04" x2="288.81786339754814" y2="351.4" stroke="#1f77b4" stroke-width="2"/>
+<circle cx="288.81786339754814" cy="385.6" r="5" fill="#1f77b4"/>
+<text x="293.81786339754814" y="146.0" text-anchor="middle" fill="#555">4 passes (n=50)</text>
+<line x1="249.430823117338" y1="353.92" x2="249.430823117338" y2="273.28" stroke="#d62728" stroke-width="2"/>
+<circle cx="249.430823117338" cy="320.8" r="5" fill="#d62728"/>
+<line x1="239.430823117338" y1="331.24" x2="239.430823117338" y2="242.32" stroke="#1f77b4" stroke-width="2"/>
+<circle cx="239.430823117338" cy="292.0" r="5" fill="#1f77b4"/>
+<text x="244.430823117338" y="130.0" text-anchor="middle" fill="#555">5 passes (n=50)</text>
+<circle cx="620" cy="52" r="5" fill="#1f77b4"/><text x="632" y="56">low effort</text>
+<circle cx="620" cy="72" r="5" fill="#d62728"/><text x="632" y="76">high effort</text></svg>

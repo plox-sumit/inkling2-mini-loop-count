@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="460" font-family="sans-serif" font-size="13">
+<rect width="760" height="460" fill="white"/>
+<text x="380.0" y="22" text-anchor="middle" font-size="15">Inkling 2 Mini: accuracy against speed by loop passes</text>
+<line x1="70" y1="400.0" x2="730" y2="400.0" stroke="#ddd"/><text x="62" y="404.0" text-anchor="end">0%</text>
+<line x1="70" y1="328.0" x2="730" y2="328.0" stroke="#ddd"/><text x="62" y="332.0" text-anchor="end">20%</text>
+<line x1="70" y1="256.0" x2="730" y2="256.0" stroke="#ddd"/><text x="62" y="260.0" text-anchor="end">40%</text>
+<line x1="70" y1="184.0" x2="730" y2="184.0" stroke="#ddd"/><text x="62" y="188.0" text-anchor="end">60%</text>
+<line x1="70" y1="112.0" x2="730" y2="112.0" stroke="#ddd"/><text x="62" y="116.0" text-anchor="end">80%</text>
+<line x1="70" y1="40.0" x2="730" y2="40.0" stroke="#ddd"/><text x="62" y="44.0" text-anchor="end">100%</text>
+<text x="70.0" y="418" text-anchor="middle">0</text>
+<text x="180.09174311926606" y="418" text-anchor="middle">10</text>
+<text x="290.1834862385321" y="418" text-anchor="middle">20</text>
+<text x="400.27522935779814" y="418" text-anchor="middle">30</text>
+<text x="510.3669724770642" y="418" text-anchor="middle">40</text>
+<text x="620.4587155963302" y="418" text-anchor="middle">50</text>
+<text x="380.0" y="446" text-anchor="middle">generation speed, tokens per second (fixed benchmark, one T4)</text>
+<text x="18" y="230.0" text-anchor="middle" transform="rotate(-90 18 230.0)">problems solved</text>
+<line x1="675.0" y1="400.0" x2="675.0" y2="299.91999999999996" stroke="#d62728" stroke-width="2"/>
+<circle cx="675.0" cy="400.0" r="5" fill="#d62728"/>
+<line x1="665.0" y1="400.0" x2="665.0" y2="299.91999999999996" stroke="#1f77b4" stroke-width="2"/>
+<circle cx="665.0" cy="400.0" r="5" fill="#1f77b4"/>
+<text x="670.0" y="394" text-anchor="middle" fill="#555">1 pass* (n=10)</text>
+<line x1="475.73394495412845" y1="400.0" x2="475.73394495412845" y2="299.91999999999996" stroke="#d62728" stroke-width="2"/>
+<circle cx="475.73394495412845" cy="400.0" r="5" fill="#d62728"/>
+<line x1="465.73394495412845" y1="393.52" x2="465.73394495412845" y2="254.56" stroke="#1f77b4" stroke-width="2"/>
+<circle cx="465.73394495412845" cy="364.0" r="5" fill="#1f77b4"/>
+<text x="470.73394495412845" y="394" text-anchor="middle" fill="#555">2 passes (n=10)</text>
+<line x1="372.2477064220183" y1="185.44" x2="372.2477064220183" y2="46.48000000000002" stroke="#d62728" stroke-width="2"/>
+<circle cx="372.2477064220183" cy="76.0" r="5" fill="#d62728"/>
+<line x1="362.2477064220183" y1="140.07999999999998" x2="362.2477064220183" y2="40.0" stroke="#1f77b4" stroke-width="2"/>
+<circle cx="362.2477064220183" cy="40.0" r="5" fill="#1f77b4"/>
+<text x="367.2477064220183" y="394" text-anchor="middle" fill="#555">3 passes (n=10)</text>
+<line x1="291.88073394495416" y1="400.0" x2="291.88073394495416" y2="299.91999999999996" stroke="#d62728" stroke-width="2"/>
+<circle cx="291.88073394495416" cy="400.0" r="5" fill="#d62728"/>
+<line x1="281.88073394495416" y1="400.0" x2="281.88073394495416" y2="299.91999999999996" stroke="#1f77b4" stroke-width="2"/>
+<circle cx="281.88073394495416" cy="400.0" r="5" fill="#1f77b4"/>
+<text x="286.88073394495416" y="394" text-anchor="middle" fill="#555">4 passes (n=10)</text>
+<line x1="272.0642201834862" y1="361.12" x2="272.0642201834862" y2="182.92000000000002" stroke="#d62728" stroke-width="2"/>
+<circle cx="272.0642201834862" cy="292.0" r="5" fill="#d62728"/>
+<line x1="262.0642201834862" y1="393.52" x2="262.0642201834862" y2="254.56" stroke="#1f77b4" stroke-width="2"/>
+<circle cx="262.0642201834862" cy="364.0" r="5" fill="#1f77b4"/>
+<text x="267.0642201834862" y="394" text-anchor="middle" fill="#555">5 passes (n=10)</text>
+<circle cx="620" cy="52" r="5" fill="#1f77b4"/><text x="632" y="56">low effort</text>
+<circle cx="620" cy="72" r="5" fill="#d62728"/><text x="632" y="76">high effort</text></svg>

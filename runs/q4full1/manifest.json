@@ -1,0 +1,32 @@
+{
+ "run": "q4full1",
+ "settings": [
+  "3",
+  "2"
+ ],
+ "cap": 2048,
+ "ctx": 4096,
+ "sampling": {
+  "temperature": 1.0,
+  "top_k": 50,
+  "top_p": 1.0
+ },
+ "efforts": {
+  "low": 0.2,
+  "high": 0.9
+ },
+ "instruction": "Solve the following problem. Finish your reply with a single line in exactly this form:\nFinal answer: <number>\n\nProblem: ",
+ "problems_file": "data/problems.jsonl",
+ "problems_sha256": "50066923676348b9cb268cdbb1ec5c19b007c2e1880b952bc65efc79f7111929",
+ "harness_sha256": "468a85412e6e58fa35875bc36b2a77006a251687f8babb6e3b52a4f58379139d",
+ "model_sha256": "cbdf3fa9dc50a4124977980f37da4f1fa764b0cfe800d275cd43d26ce2a81af4",
+ "model_url": "https://huggingface.co/ggml-org/Inkling-2-Mini-GGUF/resolve/main/Inkling-2-Mini-IQ4_NL.gguf",
+ "quant": "q4",
+ "gpu": "A10G",
+ "efforts_run": [
+  "low"
+ ],
+ "llama_build": "b12676",
+ "started": 1795671383.218761,
+ "ended": 1795677593.0639644
+}

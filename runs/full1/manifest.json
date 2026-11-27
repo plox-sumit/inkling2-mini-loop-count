@@ -1,0 +1,27 @@
+{
+ "run": "full1",
+ "settings": [
+  "3",
+  "2"
+ ],
+ "cap": 2048,
+ "ctx": 4096,
+ "sampling": {
+  "temperature": 1.0,
+  "top_k": 50,
+  "top_p": 1.0
+ },
+ "efforts": {
+  "low": 0.2,
+  "high": 0.9
+ },
+ "instruction": "Solve the following problem. Finish your reply with a single line in exactly this form:\nFinal answer: <number>\n\nProblem: ",
+ "problems_file": "data/problems.jsonl",
+ "problems_sha256": "50066923676348b9cb268cdbb1ec5c19b007c2e1880b952bc65efc79f7111929",
+ "harness_sha256": "5d9b6a2b900b21983e52c3053da283f530305c75dc2e78ff73a8dda729f644e1",
+ "model_sha256": "e2d03e8c92ac21cff0e3309b95f40dfd27d1825184f0d2bc09db249797273639",
+ "model_url": "https://huggingface.co/unsloth/Inkling-2-Mini-GGUF/resolve/main/Mainline_Support/Inkling-2-Mini-UD-Q3_K_XL.gguf_file",
+ "llama_build": "b12676",
+ "started": 1795639711.8180256,
+ "ended": 1795660745.97601
+}

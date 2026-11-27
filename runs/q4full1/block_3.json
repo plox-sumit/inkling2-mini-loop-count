@@ -1,0 +1,72 @@
+{
+ "run": "q4full1",
+ "setting": "3",
+ "overrides": [
+  "inkling2_loop.loop.count=int:3"
+ ],
+ "ctx": 4096,
+ "cap": 2048,
+ "sampling": {
+  "temperature": 1.0,
+  "top_k": 50,
+  "top_p": 1.0
+ },
+ "efforts": {
+  "low": 0.2,
+  "high": 0.9
+ },
+ "harness_sha256": "468a85412e6e58fa35875bc36b2a77006a251687f8babb6e3b52a4f58379139d",
+ "llama_build": "b12676",
+ "model_sha256": "cbdf3fa9dc50a4124977980f37da4f1fa764b0cfe800d275cd43d26ce2a81af4",
+ "quant": "q4",
+ "efforts_run": [
+  "low"
+ ],
+ "started": 1795672034.4399426,
+ "status": "complete",
+ "host": "container-3",
+ "checks": {
+  "cuda_device_listed": true,
+  "effort_line_low": true,
+  "rendered_prompt_low": "<|message_system|><|content_text|>Thinking effort level: 0.2<|end_message|><|message_user|><|content_text|>Solve the following problem. Finish your reply with a single line in exactly this form:\nFinal answer: <number>\n\nProblem: 1+1<|end_message|>",
+  "effort_line_high": true,
+  "rendered_prompt_high": "<|message_system|><|content_text|>Thinking effort level: 0.9<|end_message|><|message_user|><|content_text|>Solve the following problem. Finish your reply with a single line in exactly this form:\nFinal answer: <number>\n\nProblem: 1+1<|end_message|>",
+  "same_seed_same_output": true
+ },
+ "speed": [
+  {
+   "at": 1795672050.214639,
+   "tokens_per_second": 44.656671073729214,
+   "tokens": 128
+  },
+  {
+   "at": 1795672062.5344021,
+   "tokens_per_second": 45.4545942604806,
+   "tokens": 128
+  },
+  {
+   "at": 1795673800.7827492,
+   "tokens_per_second": 45.21400822538934,
+   "tokens": 128
+  }
+ ],
+ "gpu": "NVIDIA A10, 23028 MiB, 620.70.06",
+ "server_args": [
+  "/opt/llama/llama-b12676/llama-server",
+  "-m",
+  "/vol/models/q4.gguf",
+  "-ngl",
+  "99",
+  "-c",
+  "4096",
+  "--port",
+  "8777",
+  "--parallel",
+  "1",
+  "--override-kv",
+  "inkling2_loop.loop.count=int:3"
+ ],
+ "load_seconds": 12.1,
+ "restarts": 0,
+ "ended": 1795673800.7827566
+}

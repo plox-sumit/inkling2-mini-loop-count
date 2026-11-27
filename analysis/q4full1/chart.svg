@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="460" font-family="sans-serif" font-size="13">
+<rect width="760" height="460" fill="white"/>
+<text x="380.0" y="22" text-anchor="middle" font-size="15">Inkling 2 Mini: accuracy against speed by loop passes</text>
+<line x1="70" y1="400.0" x2="730" y2="400.0" stroke="#ddd"/><text x="62" y="404.0" text-anchor="end">0%</text>
+<line x1="70" y1="328.0" x2="730" y2="328.0" stroke="#ddd"/><text x="62" y="332.0" text-anchor="end">20%</text>
+<line x1="70" y1="256.0" x2="730" y2="256.0" stroke="#ddd"/><text x="62" y="260.0" text-anchor="end">40%</text>
+<line x1="70" y1="184.0" x2="730" y2="184.0" stroke="#ddd"/><text x="62" y="188.0" text-anchor="end">60%</text>
+<line x1="70" y1="112.0" x2="730" y2="112.0" stroke="#ddd"/><text x="62" y="116.0" text-anchor="end">80%</text>
+<line x1="70" y1="40.0" x2="730" y2="40.0" stroke="#ddd"/><text x="62" y="44.0" text-anchor="end">100%</text>
+<text x="70.0" y="418" text-anchor="middle">0</text>
+<text x="168.0392156862745" y="418" text-anchor="middle">10</text>
+<text x="266.078431372549" y="418" text-anchor="middle">20</text>
+<text x="364.1176470588235" y="418" text-anchor="middle">30</text>
+<text x="462.156862745098" y="418" text-anchor="middle">40</text>
+<text x="560.1960784313725" y="418" text-anchor="middle">50</text>
+<text x="658.235294117647" y="418" text-anchor="middle">60</text>
+<text x="380.0" y="446" text-anchor="middle">generation speed, tokens per second (fixed benchmark, one T4)</text>
+<text x="18" y="230.0" text-anchor="middle" transform="rotate(-90 18 230.0)">problems solved</text>
+<line x1="664.9999999999999" y1="384.88" x2="664.9999999999999" y2="358.96" stroke="#1f77b4" stroke-width="2"/>
+<circle cx="664.9999999999999" cy="374.8" r="5" fill="#1f77b4"/>
+<text x="669.9999999999999" y="146.0" text-anchor="middle" fill="#555">2 passes (n=200)</text>
+<line x1="508.1372549019608" y1="63.039999999999964" x2="508.1372549019608" y2="45.04000000000002" stroke="#1f77b4" stroke-width="2"/>
+<circle cx="508.1372549019608" cy="50.80000000000001" r="5" fill="#1f77b4"/>
+<text x="513.1372549019608" y="130.0" text-anchor="middle" fill="#555">3 passes (n=200)</text>
+<circle cx="620" cy="52" r="5" fill="#1f77b4"/><text x="632" y="56">low effort</text>
+<circle cx="620" cy="72" r="5" fill="#d62728"/><text x="632" y="76">high effort</text></svg>
